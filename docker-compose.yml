@@ -2,7 +2,11 @@ version: "3"
 
 services:
   kanban:
-    image: ghcr.io/plankanban/planka:latest
+    # Pinned for reproducible integration runs. Bump deliberately.
+    # 2.2.1 patches GHSA-8jqr-gh78-qjp7 (path traversal in JWT-protected
+    # static file routes, affects 2.1.1). Re-run the integration suite
+    # (npm run test:integration) after any bump before trusting it.
+    image: ghcr.io/plankanban/planka:2.2.1
     container_name: kanban
     restart: unless-stopped
     ports:
@@ -53,6 +57,26 @@ services:
       - "max_connections=100"
       - "-c"
       - "shared_buffers=256MB"
+
+  # The Go MCP server. Profile-gated so the default `up` (Planka + Postgres for
+  # integration tests) is unaffected; run with `docker compose --profile mcp up -d`.
+  # Published to host loopback only — the process holds Planka admin creds.
+  # Image explicitly enables container binds; runtime refuses an empty bearer token.
+  kanban-mcp:
+    image: ghcr.io/cameronsjo/kanban-mcp:latest
+    container_name: kanban-mcp
+    restart: unless-stopped
+    profiles: ["mcp"]
+    ports:
+      - "127.0.0.1:8900:8900"
+    environment:
+      - PLANKA_BASE_URL=${PLANKA_BASE_URL:-http://kanban:1337}
+      - PLANKA_AGENT_EMAIL=${PLANKA_AGENT_EMAIL}
+      - PLANKA_AGENT_PASSWORD=${PLANKA_AGENT_PASSWORD}
+      - PLANKA_ADMIN_ID=${PLANKA_ADMIN_ID}
+      - PLANKA_MCP_AUTH_TOKEN=${PLANKA_MCP_AUTH_TOKEN:-}
+    depends_on:
+      - kanban
 
 volumes:
   kanban-db:

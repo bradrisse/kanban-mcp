@@ -1,5 +1,14 @@
 dist/
 node_modules/
+coverage/
+.env
 .cursorrules
 .cursor/mcp.json
 .cursor
+
+# Go
+/bin/
+*.test
+*.out
+__debug_bin*
+.claude/intros/
